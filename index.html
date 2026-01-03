@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PhotoBooth</title>
+
+<style>
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:linear-gradient(135deg,#ffd6e8,#ffeaf4);
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.container{
+  background:#fff;
+  width:400px;
+  padding:22px;
+  border-radius:22px;
+  box-shadow:0 25px 50px rgba(255,182,193,.45);
+  text-align:center;
+}
+
+h1{color:#ff5c8a;margin-bottom:4px;}
+.subtitle{font-size:14px;color:#777;margin-bottom:10px;}
+
+.section-title{
+  text-align:left;
+  font-size:15px;
+  font-weight:600;
+  color:#ff5c8a;
+  margin-top:14px;
+}
+
+video{
+  width:100%;
+  border-radius:15px;
+  margin-top:10px;
+  border:3px solid #ffe1ec;
+}
+
+select,button{
+  width:100%;
+  padding:10px;
+  margin-top:8px;
+  border-radius:12px;
+  border:none;
+  font-size:15px;
+}
+
+select{background:#fff0f6;}
+
+button{
+  background:#ff7aa2;
+  color:white;
+  cursor:pointer;
+}
+button:hover{background:#ff5c8a;}
+
+.backgrounds{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-top:8px;
+}
+
+.bg{
+  height:45px;
+  border-radius:10px;
+  cursor:pointer;
+  border:2px solid #fff;
+}
+
+.preview{display:none;margin-top:15px;}
+
+.preview canvas{
+  width:100%;
+  border-radius:15px;
+  border:3px dashed #ffc1d6;
+}
+
+.actions{
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+
+.download{
+  flex:1;
+  background:#ff7aa2;
+  color:white;
+  text-decoration:none;
+  padding:10px;
+  border-radius:12px;
+}
+
+.retake{
+  flex:1;
+  background:#ffe1ec;
+  color:#ff5c8a;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>📸 Cute PhotoBooth</h1>
+  <div class="subtitle">Choose background • Pick style • Capture ✨</div>
+
+  <!-- Background first -->
+  <div class="section-title">🎨 Choose Background</div>
+  <div class="backgrounds">
+    <div class="bg" style="background:#fff" onclick="setBg('white')"></div>
+    <div class="bg" style="background:linear-gradient(#ffccd5,#fff0f6)" onclick="setBg('grad1')"></div>
+    <div class="bg" style="background:linear-gradient(#ffb3c6,#ffe5ec)" onclick="setBg('grad2')"></div>
+    <div class="bg" style="background:radial-gradient(circle,#ffccd5,#fff)" onclick="setBg('radial')"></div>
+    <div class="bg" style="background:#fff0f6" onclick="setBg('soft')"></div>
+    <div class="bg" style="background:repeating-linear-gradient(45deg,#ffccd5 0 12px,#fff 12px 24px)" onclick="setBg('pattern')"></div>
+  </div>
+
+  <!-- Template -->
+  <div class="section-title">🖼️ Choose Photo Style</div>
+  <select id="template">
+    <option value="">✨ Select your vibe</option>
+    <option value="1">🌸 Solo Shot</option>
+    <option value="2">💖 Double Delight</option>
+    <option value="4">🎀 Memory Grid</option>
+  </select>
+
+  <!-- Camera -->
+  <video id="video" autoplay></video>
+  <button onclick="capturePhoto()">📸 Capture</button>
+
+  <!-- Final preview -->
+  <div class="preview" id="preview">
+    <h3 style="color:#ff5c8a">✨ Final Result</h3>
+    <canvas id="canvas"></canvas>
+    <div class="actions">
+      <a id="download" class="download" download="photobooth.png">Download</a>
+      <button class="retake" onclick="retake()">Retake</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const video=document.getElementById("video");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const preview=document.getElementById("preview");
+const templateSelect=document.getElementById("template");
+const download=document.getElementById("download");
+
+let photos=[];
+let bg="white";
+let lastTemplate=null;
+
+// Camera
+navigator.mediaDevices.getUserMedia({video:true})
+.then(stream=>video.srcObject=stream);
+
+// Set background (live update)
+function setBg(b){
+  bg=b;
+  if(lastTemplate!==null) generateFinal(lastTemplate);
+}
+
+// Draw background
+function drawBackground(size){
+  if(bg==="white"){ctx.fillStyle="#fff";}
+  if(bg==="soft"){ctx.fillStyle="#fff0f6";}
+  if(bg==="grad1"){
+    let g=ctx.createLinearGradient(0,0,0,size);
+    g.addColorStop(0,"#ffccd5");
+    g.addColorStop(1,"#fff0f6");
+    ctx.fillStyle=g;
+  }
+  if(bg==="grad2"){
+    let g=ctx.createLinearGradient(0,0,size,size);
+    g.addColorStop(0,"#ffb3c6");
+    g.addColorStop(1,"#ffe5ec");
+    ctx.fillStyle=g;
+  }
+  if(bg==="radial"){
+    let r=ctx.createRadialGradient(size/2,size/2,60,size/2,size/2,300);
+    r.addColorStop(0,"#ffccd5");
+    r.addColorStop(1,"#fff");
+    ctx.fillStyle=r;
+  }
+  if(bg==="pattern"){
+    ctx.fillStyle="#ffe5ec";
+    ctx.fillRect(0,0,size,size);
+    ctx.strokeStyle="rgba(255,255,255,0.6)";
+    ctx.lineWidth=10;
+    for(let i=0;i<size;i+=40){
+      ctx.beginPath();
+      ctx.moveTo(i,0);
+      ctx.lineTo(0,i);
+      ctx.stroke();
+    }
+    return;
+  }
+  ctx.fillRect(0,0,size,size);
+}
+
+// Draw photo (NO white frame)
+function drawPhoto(img,x,y,w,h){
+  ctx.shadowColor="rgba(0,0,0,0.18)";
+  ctx.shadowBlur=18;
+  ctx.shadowOffsetY=8;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x+25,y);
+  ctx.arcTo(x+w,y,x+w,y+h,25);
+  ctx.arcTo(x+w,y+h,x,y+h,25);
+  ctx.arcTo(x,y+h,x,y,25);
+  ctx.arcTo(x,y,x+w,y,25);
+  ctx.closePath();
+  ctx.clip();
+
+  ctx.drawImage(img,x,y,w,h);
+  ctx.restore();
+
+  ctx.shadowColor="transparent";
+}
+
+// Capture
+function capturePhoto(){
+  const t=parseInt(templateSelect.value);
+  if(!t) return alert("Please choose photo style ✨");
+
+  let temp=document.createElement("canvas");
+  temp.width=video.videoWidth;
+  temp.height=video.videoHeight;
+  temp.getContext("2d").drawImage(video,0,0);
+  photos.push(temp);
+
+  if(photos.length===t) generateFinal(t);
+  else alert(`Photo ${photos.length} captured 💖`);
+}
+
+// Final render
+function generateFinal(t){
+  lastTemplate=t;
+  const size=600;
+  canvas.width=size;
+  canvas.height=size;
+
+  drawBackground(size);
+
+  if(t===1){
+    drawPhoto(photos[0],80,80,440,440);
+  }
+  if(t===2){
+    drawPhoto(photos[0],80,70,440,200);
+    drawPhoto(photos[1],80,330,440,200);
+  }
+  if(t===4){
+    drawPhoto(photos[0],70,70,210,210);
+    drawPhoto(photos[1],320,70,210,210);
+    drawPhoto(photos[2],70,320,210,210);
+    drawPhoto(photos[3],320,320,210,210);
+  }
+
+  preview.style.display="block";
+  download.href=canvas.toDataURL("image/png");
+}
+
+// Retake
+function retake(){
+  photos=[];
+  lastTemplate=null;
+  preview.style.display="none";
+}
+</script>
+
+</body>
+</html>
+
